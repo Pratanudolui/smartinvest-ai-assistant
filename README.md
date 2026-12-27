@@ -13,7 +13,7 @@ A small app that helps an investor understand and compare 3 sample opportunities
 Static UI -> `ApiController` -> Flyway-seeded DB, `Calculator`/`Advisor` (plain Java), `LlmClient`.
 
 ## Guardrails
-- Money math stays strictly in Java. Questions containing a unit count never go to the LLM.
+- Money math stays strictly in Java. Questions with a number directly before "unit(s)" never go to the LLM; other phrasings (e.g. "four units") are not treated as quotes.
 - The prompt limits the model to database facts and forbids financial advice or calculations.
 - Any answer containing a number not in the facts, or phrases like "risk-free", gets replaced by the deterministic fallback.
 - Java appends liquidity and capital-loss warnings to every investment answer.
@@ -36,4 +36,7 @@ Static UI -> `ApiController` -> Flyway-seeded DB, `Calculator`/`Advisor` (plain 
 Tested locally on Windows 11 using Maven 3.9.9 (IntelliJ IDEA bundled) compiling with release 17 (runtime JDK 21.0.6):
 - **Unit tests:** `mvn test` passed (`Tests run: 7, Failures: 0, Errors: 0`, `BUILD SUCCESS`).
 - **H2 & UI:** App started cleanly with Flyway migrations (`V1__schema.sql`, `V2__seed.sql`) on `http://localhost:8080`. Verified all 3 opportunity cards render, `OPP-102` with 4 and 999 units correctly report only 3 units left, `OPP-102` with 2 units returns Rs 100000 (gain Rs 12000 to Rs 16000), and "Can I exit the whisky cask early?" returns the `[deterministic]` 60-month lock-in answer with the risk warning.
-- **Not tested locally:** Docker/PostgreSQL mode and live LLM API calls (no API key configured). The original download script failed with a 404 and was replaced by the official Maven Wrapper, which passed `.\mvnw test`.
+- **PostgreSQL:** The app started on PostgreSQL 16 via Docker Compose, with Flyway migrations validated.
+- **Gemini:** Received a live `[llm]` answer using `gemini-3.5-flash-lite`.
+- **Not tested locally:** OpenAI API calls.
+- **Maven wrapper:** The original download script failed with a 404 and was replaced by the official Maven Wrapper, which passed `.\mvnw test`.
