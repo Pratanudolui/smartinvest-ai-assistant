@@ -1,0 +1,38 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SmartInvest AI Assistant</title><script src="https://cdn.tailwindcss.com/3.4.17"></script></head>
+<body class="bg-slate-50 text-slate-900 p-4 max-w-4xl mx-auto">
+<h1 class="text-2xl font-bold">SmartInvest AI Assistant</h1><p class="text-sm mb-4">Sample data. Not financial advice.</p>
+<div id="cards" class="grid md:grid-cols-3 gap-3"></div>
+<h2 class="font-bold mt-6">Calculate</h2>
+<select id="id" class="border p-2"></select> <input id="units" type="number" min="1" value="1" class="border p-2 w-24">
+<button id="calc" class="bg-blue-700 text-white p-2 rounded">Calculate</button><p id="quote" class="my-2"></p>
+<h2 class="font-bold mt-6">Ask or compare</h2>
+<input id="q" maxlength="500" class="border p-2 w-full" value="Compare all three">
+<button id="ask" class="bg-blue-700 text-white p-2 rounded mt-2">Ask</button>
+<pre id="a" class="whitespace-pre-wrap mt-3"></pre>
+<script>
+const $ = x => document.getElementById(x);
+async function api(url, opt) {
+  const r = await fetch(url, opt), d = await r.json();
+  if (!r.ok) throw Error(d.error || 'Request failed');
+  return d;
+}
+api('/api/opportunities').then(list => list.forEach(o => {
+  const c = document.createElement('div'); c.className = 'bg-white border rounded p-3 whitespace-pre-line';
+  c.textContent = `${o.id}\n${o.name}\nRs ${o.unitPrice} a unit, ${o.unitsLeft} left\n${o.minReturn}-${o.maxReturn}% expected, ${o.risk} risk\n${o.lockInMonths}-month lock-in\n⚠ ${o.riskWarning}`;
+  $('cards').append(c); $('id').add(new Option(o.id));
+})).catch(e => $('cards').textContent = e.message);
+$('calc').onclick = async () => {
+  try {
+    const d = await api(`/api/quote?id=${$('id').value}&units=${encodeURIComponent($('units').value)}`);
+    $('quote').textContent = `Cost Rs ${d.totalCost}. Gain Rs ${d.returnLow} to Rs ${d.returnHigh}. ${d.note}`;
+  } catch (e) { $('quote').textContent = e.message; }
+};
+$('ask').onclick = async () => {
+  $('a').textContent = 'Thinking...';
+  try {
+    const d = await api('/api/ask', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({question:$('q').value})});
+    $('a').textContent = `[${d.mode}]\n${d.answer}`;
+  } catch (e) { $('a').textContent = e.message; }
+};
+</script></body></html>
